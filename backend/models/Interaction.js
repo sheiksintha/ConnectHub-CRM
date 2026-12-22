@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const interactionSchema = new mongoose.Schema(
@@ -12,18 +11,28 @@ const interactionSchema = new mongoose.Schema(
         type: {
             type: String,
             required: [true, "Interaction type is required"],
-            enum: ["Call", "Email", "Meeting"]
+            enum: {
+                values: ["Call", "Email", "Meeting"],
+                message: "Invalid interaction type"
+            }
         },
 
         description: {
             type: String,
             required: [true, "Description is required"],
-            trim: true
+            trim: true,
+            maxlength: [1000, "Description cannot exceed 1000 characters"]
         },
 
         interactionDate: {
             type: Date,
-            required: [true, "Interaction date is required"]
+            required: [true, "Interaction date is required"],
+            validate: {
+                validator: function (value) {
+                    return !Number.isNaN(value.getTime());
+                },
+                message: "Please provide a valid interaction date"
+            }
         }
     },
     {

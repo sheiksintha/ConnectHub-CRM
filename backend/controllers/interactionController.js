@@ -1,14 +1,20 @@
-
 const mongoose = require("mongoose");
 const Interaction = require("../models/Interaction");
 const Customer = require("../models/Customer");
 
 // CREATE INTERACTION
+
 exports.createInteraction = async (req, res) => {
     try {
         const { customer, type, description, interactionDate } = req.body;
 
-        if (!customer || !type || !description?.trim() || !interactionDate) {
+        if (
+            !customer ||
+            !type ||
+            typeof description !== "string" ||
+            !description.trim() ||
+            !interactionDate
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Customer, type, description and date are required."
@@ -28,6 +34,15 @@ exports.createInteraction = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Selected customer not found."
+            });
+        }
+
+        const validTypes = ["Call", "Email", "Meeting"];
+
+        if (!validTypes.includes(type)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid interaction type."
             });
         }
 
@@ -57,9 +72,19 @@ exports.createInteraction = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        if (
+            error.name === "ValidationError" ||
+            error.name === "CastError"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid interaction information."
+            });
+        }
+
+        return res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to create interaction."
         });
     }
 };
@@ -119,6 +144,7 @@ exports.getInteractionById = async (req, res) => {
 };
 
 // UPDATE INTERACTION
+
 exports.updateInteraction = async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
@@ -128,7 +154,27 @@ exports.updateInteraction = async (req, res) => {
             });
         }
 
-        const updateData = { ...req.body };
+        const allowedFields = [
+            "customer",
+            "type",
+            "description",
+            "interactionDate"
+        ];
+
+        const updateData = {};
+
+        for (const field of allowedFields) {
+            if (req.body[field] !== undefined) {
+                updateData[field] = req.body[field];
+            }
+        }
+
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "No valid fields provided for update."
+            });
+        }
 
         if (updateData.customer !== undefined) {
             if (!mongoose.isValidObjectId(updateData.customer)) {
@@ -138,7 +184,9 @@ exports.updateInteraction = async (req, res) => {
                 });
             }
 
-            const customerExists = await Customer.findById(updateData.customer);
+            const customerExists = await Customer.findById(
+                updateData.customer
+            );
 
             if (!customerExists) {
                 return res.status(404).json({
@@ -148,8 +196,22 @@ exports.updateInteraction = async (req, res) => {
             }
         }
 
+        if (updateData.type !== undefined) {
+            const validTypes = ["Call", "Email", "Meeting"];
+
+            if (!validTypes.includes(updateData.type)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid interaction type."
+                });
+            }
+        }
+
         if (updateData.description !== undefined) {
-            if (!updateData.description.trim()) {
+            if (
+                typeof updateData.description !== "string" ||
+                !updateData.description.trim()
+            ) {
                 return res.status(400).json({
                     success: false,
                     message: "Description cannot be empty."
@@ -195,12 +257,23 @@ exports.updateInteraction = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        if (
+            error.name === "ValidationError" ||
+            error.name === "CastError"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid interaction information."
+            });
+        }
+
+        return res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to update interaction."
         });
     }
 };
+
 
 // DELETE INTERACTION
 exports.deleteInteraction = async (req, res) => {
