@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 const Customer = require("../models/Customer");
 
@@ -66,8 +65,9 @@ const createCustomer = async (req, res) => {
 // GET ALL CUSTOMERS
 const getCustomers = async (req, res) => {
     try {
-        const search = (req.query.search || "").trim();
+const rawSearch = (req.query.search || "").trim();
 
+const search = rawSearch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const customers = await Customer.find({
             $or: [
                 { name: { $regex: search, $options: "i" } },
@@ -122,7 +122,7 @@ const getCustomerById = async (req, res) => {
     }
 };
 
-// UPDATE CUSTOMER
+
 const updateCustomer = async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
@@ -132,18 +132,39 @@ const updateCustomer = async (req, res) => {
             });
         }
 
-        const updateData = { ...req.body };
+        // Allow only these customer fields
+        const allowedFields = [
+            "name",
+            "email",
+            "phone",
+            "company",
+            "address"
+        ];
 
-        if (updateData.name !== undefined) {
-            updateData.name = updateData.name.trim();
+        const updateData = {};
+
+        for (const field of allowedFields) {
+            if (req.body[field] !== undefined) {
+                if (typeof req.body[field] !== "string") {
+                    return res.status(400).json({
+                        success: false,
+                        message: `${field} must be a string.`
+                    });
+                }
+
+                updateData[field] = req.body[field].trim();
+            }
+        }
+
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "No valid customer fields provided."
+            });
         }
 
         if (updateData.email !== undefined) {
-            updateData.email = updateData.email.trim().toLowerCase();
-        }
-
-        if (updateData.phone !== undefined) {
-            updateData.phone = updateData.phone.trim();
+            updateData.email = updateData.email.toLowerCase();
         }
 
         const customer = await Customer.findByIdAndUpdate(
@@ -176,9 +197,19 @@ const updateCustomer = async (req, res) => {
             });
         }
 
-        return res.status(400).json({
+        if (
+            error.name === "ValidationError" ||
+            error.name === "CastError"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid customer data."
+            });
+        }
+
+        return res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to update customer."
         });
     }
 };
