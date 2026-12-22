@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const leadSchema = new mongoose.Schema(
@@ -12,37 +11,49 @@ const leadSchema = new mongoose.Schema(
         title: {
             type: String,
             required: [true, "Lead title is required"],
-            trim: true
+            trim: true,
+            maxlength: [150, "Lead title cannot exceed 150 characters"]
         },
 
         source: {
             type: String,
             required: [true, "Lead source is required"],
-            enum: ["Website", "LinkedIn", "Referral", "Email", "Other"]
+            enum: {
+                values: ["Website", "LinkedIn", "Referral", "Email", "Other"],
+                message: "Invalid lead source"
+            }
         },
 
         estimatedValue: {
             type: Number,
             required: [true, "Estimated value is required"],
-            min: [0, "Estimated value cannot be negative"]
+            min: [0, "Estimated value cannot be negative"],
+            validate: {
+                validator: Number.isFinite,
+                message: "Estimated value must be a valid number"
+            }
         },
 
         status: {
             type: String,
-            enum: [
-                "New",
-                "Contacted",
-                "Qualified",
-                "Converted",
-                "Lost"
-            ],
+            enum: {
+                values: [
+                    "New",
+                    "Contacted",
+                    "Qualified",
+                    "Converted",
+                    "Lost"
+                ],
+                message: "Invalid lead status"
+            },
             default: "New"
         },
 
         notes: {
             type: String,
             trim: true,
-            default: ""
+            default: "",
+            maxlength: [1000, "Notes cannot exceed 1000 characters"]
         }
     },
     {
