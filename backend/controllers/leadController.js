@@ -1,9 +1,9 @@
-
 const mongoose = require("mongoose");
 const Lead = require("../models/Lead");
 const Customer = require("../models/Customer");
 
 // CREATE LEAD
+
 exports.createLead = async (req, res) => {
     try {
         const {
@@ -15,7 +15,13 @@ exports.createLead = async (req, res) => {
             notes
         } = req.body;
 
-        if (!customer || !title?.trim() || estimatedValue === undefined || estimatedValue === "") {
+        if (
+            !customer ||
+            typeof title !== "string" ||
+            !title.trim() ||
+            estimatedValue === undefined ||
+            estimatedValue === ""
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Customer, title and estimated value are required."
@@ -35,6 +41,28 @@ exports.createLead = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Selected customer not found."
+            });
+        }
+
+        const validSources = [
+            "Website", "LinkedIn", "Referral", "Email", "Other"
+        ];
+
+        if (!validSources.includes(source)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid lead source."
+            });
+        }
+
+        const validStatuses = [
+            "New", "Contacted", "Qualified", "Converted", "Lost"
+        ];
+
+        if (status !== undefined && !validStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid lead status."
             });
         }
 
@@ -66,9 +94,16 @@ exports.createLead = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        if (error.name === "ValidationError" || error.name === "CastError") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid lead information."
+            });
+        }
+
+        return res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to create lead."
         });
     }
 };
@@ -134,6 +169,7 @@ exports.getLeadById = async (req, res) => {
 };
 
 // UPDATE LEAD
+
 exports.updateLead = async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
@@ -143,10 +179,35 @@ exports.updateLead = async (req, res) => {
             });
         }
 
-        const updateData = { ...req.body };
+        const allowedFields = [
+            "customer",
+            "title",
+            "source",
+            "estimatedValue",
+            "status",
+            "notes"
+        ];
+
+        const updateData = {};
+
+        for (const field of allowedFields) {
+            if (req.body[field] !== undefined) {
+                updateData[field] = req.body[field];
+            }
+        }
+
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "No valid fields provided for update."
+            });
+        }
 
         if (updateData.title !== undefined) {
-            if (!updateData.title.trim()) {
+            if (
+                typeof updateData.title !== "string" ||
+                !updateData.title.trim()
+            ) {
                 return res.status(400).json({
                     success: false,
                     message: "Lead title cannot be empty."
@@ -164,7 +225,9 @@ exports.updateLead = async (req, res) => {
                 });
             }
 
-            const customerExists = await Customer.findById(updateData.customer);
+            const customerExists = await Customer.findById(
+                updateData.customer
+            );
 
             if (!customerExists) {
                 return res.status(404).json({
@@ -175,6 +238,16 @@ exports.updateLead = async (req, res) => {
         }
 
         if (updateData.estimatedValue !== undefined) {
+            if (
+                updateData.estimatedValue === "" ||
+                updateData.estimatedValue === null
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Estimated value is required."
+                });
+            }
+
             const value = Number(updateData.estimatedValue);
 
             if (!Number.isFinite(value) || value < 0) {
@@ -185,6 +258,34 @@ exports.updateLead = async (req, res) => {
             }
 
             updateData.estimatedValue = value;
+        }
+
+        const validSources = [
+            "Website", "LinkedIn", "Referral", "Email", "Other"
+        ];
+
+        if (
+            updateData.source !== undefined &&
+            !validSources.includes(updateData.source)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid lead source."
+            });
+        }
+
+        const validStatuses = [
+            "New", "Contacted", "Qualified", "Converted", "Lost"
+        ];
+
+        if (
+            updateData.status !== undefined &&
+            !validStatuses.includes(updateData.status)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid lead status."
+            });
         }
 
         const lead = await Lead.findByIdAndUpdate(
@@ -210,9 +311,19 @@ exports.updateLead = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        if (
+            error.name === "ValidationError" ||
+            error.name === "CastError"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid lead information."
+            });
+        }
+
+        return res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to update lead."
         });
     }
 };
