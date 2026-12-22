@@ -148,14 +148,27 @@ Open another terminal:
 ```bash
 cd frontend
 npm install
+```
+
+Create your local environment file by copying `.env.example` to `.env`.
+
+Configure the API base URL:
+
+```env
+VITE_API_BASE_URL=http://localhost:5000/api
+```
+
+Start the frontend:
+
+```bash
 npm run dev
 ```
 
 Open the local URL displayed by Vite in your browser.
 
-The frontend communicates with the backend through:
+For production deployment, configure `VITE_API_BASE_URL` with the deployed backend API address before building the frontend.
 
-`http://localhost:5000/api`
+**Security:** Never commit actual `.env` files or database credentials to GitHub. Only commit `.env.example` templates.
 
 ## API Overview
 
@@ -201,21 +214,43 @@ Tested workflows:
 CodeZero VS Code extension was used as a development assistance tool during the project.
 
 ### Activity 1: Repository Architecture Analysis
+
 Used CodeZero to review frontend components, backend routes, controllers, models and database relationships.
 
 **Outcome:** Understood the project architecture and identified areas for improvement.
 
 ### Activity 2: Customer Backend Validation Review
+
 Used CodeZero to examine customer model validation, duplicate email handling, update validation, ObjectId checks and search functionality.
 
 **Outcome:** Identified and addressed validation and error-handling weaknesses.
 
 ### Activity 3: Final Backend Quality Review
+
 Used CodeZero to review the Customer, Lead and Interaction modules, API consistency, security concerns and backend quality.
 
 **Outcome:** Received an overall backend quality assessment of 8.5/10 and a recommended final testing checklist.
 
 All suggested changes were reviewed against the actual source code and independently tested where applicable.
+
+### Activity 4: Frontend Architecture and Code Quality Review
+
+Used CodeZero to analyse the React frontend architecture, component organisation, Axios API integration, routing, validation and error handling.
+
+**Outcome:** Received a frontend quality assessment of 7/10 and identified improvement opportunities, including environment-based API configuration.
+
+### Activity 5: Frontend API Environment Configuration Review
+
+Used CodeZero to review `frontend/src/services/api.js`, `frontend/.env.example` and Git ignore configuration.
+
+The review covered:
+- Vite environment variable configuration.
+- Axios API base URL and fallback.
+- Environment file protection.
+- Local development and production configuration.
+- Potential configuration and security issues.
+
+**Outcome:** Received a configuration review score of 9/10. The review confirmed the environment configuration followed Vite conventions and identified minor documentation and production fallback improvements. No files were modified during this review.
 
 ## Known Limitations
 
@@ -223,7 +258,7 @@ All suggested changes were reviewed against the actual source code and independe
 - Pagination is not currently implemented.
 - API rate limiting is not implemented.
 - Automated backend test coverage remains a future improvement.
-- The frontend API URL is currently configured for local development.
+- Production deployment and hosting configuration remain future improvements.
 
 ## Future Improvements
 
@@ -244,5 +279,3 @@ MCA Student | Aspiring Software Developer
 [ConnectHub CRM – GitHub](https://github.com/sheiksintha/ConnectHub-CRM)
 
 ---
-
-Developed as part of the Frigga Cloud Labs Software Developer Intern technical assessment.
